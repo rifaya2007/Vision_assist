@@ -1,0 +1,7 @@
+flask==3.0.3
+flask-socketio==5.3.6
+ultralytics==8.2.18
+opencv-python==4.9.0.80
+pyngrok==7.2.0
+pillow==10.3.0
+numpy==1.26.4

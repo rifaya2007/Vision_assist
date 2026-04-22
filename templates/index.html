@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VisionAssist — AI Vision for Everyone</title>
+  <meta name="description" content="Real-time AI object detection and voice guidance for visually impaired users. Powered by YOLOv8." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     TOP NAVIGATION BAR
+════════════════════════════════════════════ -->
+<header class="topbar" id="topbar">
+  <div class="topbar-left">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="12" r="4" fill="currentColor"/>
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" fill="currentColor" opacity="0.4"/>
+          <path d="M2 12 Q12 4 22 12 Q12 20 2 12Z" fill="currentColor" opacity="0.15"/>
+        </svg>
+      </div>
+      <div>
+        <span class="logo-name">VisionAssist</span>
+        <span class="logo-tagline">AI Vision Guide</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="topbar-center">
+    <div class="status-pill" id="connectionBadge">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Connecting…</span>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="topbar-stats">
+      <div class="stat-chip" id="fpsChip">
+        <span class="stat-label">FPS</span>
+        <span class="stat-val" id="fpsVal">--</span>
+      </div>
+      <div class="stat-chip" id="modelChip">
+        <span class="stat-label">MODEL</span>
+        <span class="stat-val" id="modelVal">v8s</span>
+      </div>
+      <div class="stat-chip" id="objChip">
+        <span class="stat-label">OBJECTS</span>
+        <span class="stat-val" id="objVal">0</span>
+      </div>
+    </div>
+    <button class="icon-btn" id="settingsToggle" title="Settings" aria-label="Open settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="voiceToggle" title="Toggle Voice" aria-label="Toggle voice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="voiceIcon">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="23"/>
+        <line x1="8" y1="23" x2="16" y2="23"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════
+     MAIN LAYOUT
+════════════════════════════════════════════ -->
+<main class="app-main" id="appMain">
+
+  <!-- ─── LEFT PANEL: Detections ───────────────────────────── -->
+  <aside class="panel panel-left" id="detectPanel">
+    <div class="panel-header">
+      <h2 class="panel-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        Live Detections
+      </h2>
+      <span class="badge" id="detectionBadge">0</span>
+    </div>
+
+    <div class="detection-list" id="detectionList">
+      <div class="empty-state" id="emptyState">
+        <div class="pulse-ring"></div>
+        <p>Waiting for detections…</p>
+      </div>
+    </div>
+
+    <!-- Announcement log -->
+    <div class="panel-section">
+      <div class="section-header">
+        <h3 class="section-title">Announcement Log</h3>
+        <button class="small-btn" id="clearLogBtn">Clear</button>
+      </div>
+      <div class="log-list" id="logList">
+        <p class="log-empty">No announcements yet</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ─── CENTER: Camera feed ──────────────────────────────── -->
+  <section class="camera-section" id="cameraSection">
+    <div class="camera-wrapper" id="cameraWrapper">
+      <div class="camera-placeholder" id="cameraPlaceholder">
+        <div class="placeholder-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+        </div>
+        <p class="placeholder-text">Camera Not Started</p>
+        <p class="placeholder-sub">Press the button below to begin</p>
+      </div>
+      <img id="videoFeed" src="" alt="Live camera feed" class="video-feed hidden" />
+      <div class="scan-overlay" id="scanOverlay"></div>
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+    </div>
+
+    <div class="camera-controls">
+      <button class="btn btn-start" id="startBtn" aria-label="Start camera">
+        <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Start Camera</span>
+      </button>
+      <button class="btn btn-stop hidden" id="stopBtn" aria-label="Stop camera">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"/></svg>
+        <span>Stop Camera</span>
+      </button>
+      <button class="btn btn-scene" id="describeBtn" aria-label="Describe current scene">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span>Describe Scene</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ─── RIGHT PANEL: Stats ───────────────────────────────── -->
+  <aside class="panel panel-right" id="statsPanel">
+    <div class="panel-header">
+      <h2 class="panel-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        Session Stats
+      </h2>
+    </div>
+
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <span class="stat-card-val" id="totalAnn">0</span>
+        <span class="stat-card-label">Announcements</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card-val" id="totalObjects">0</span>
+        <span class="stat-card-label">Unique Objects</span>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <h3 class="section-title">Top Detected</h3>
+      <div class="top-objects-list" id="topObjects">
+        <p class="log-empty">No data yet</p>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <h3 class="section-title">Colour Legend</h3>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#ff3232"></span><span>Person</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ffa500"></span><span>Vehicle</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ff00ff"></span><span>Animal</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:#00ffff"></span><span>Furniture</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:#00ff64"></span><span>Object</span></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ═══════════════════════════════════════════
+     SETTINGS DRAWER
+════════════════════════════════════════════ -->
+<div class="drawer-overlay hidden" id="drawerOverlay"></div>
+<aside class="settings-drawer hidden" id="settingsDrawer" aria-label="Settings drawer">
+  <div class="drawer-header">
+    <h2 class="drawer-title">Settings</h2>
+    <button class="icon-btn" id="closeDrawer" aria-label="Close settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="drawer-body">
+    <!-- Model selection -->
+    <div class="setting-group">
+      <label class="setting-label">YOLOv8 Model</label>
+      <p class="setting-desc">Larger = more accurate but slower</p>
+      <div class="model-toggle" id="modelToggle">
+        <button class="model-btn" data-model="n" id="modelN">Nano<br/><small>Fastest</small></button>
+        <button class="model-btn active" data-model="s" id="modelS">Small<br/><small>Balanced ✓</small></button>
+        <button class="model-btn" data-model="m" id="modelM">Medium<br/><small>Accurate</small></button>
+      </div>
+    </div>
+
+    <!-- Confidence -->
+    <div class="setting-group">
+      <label class="setting-label" for="confSlider">
+        Confidence Threshold
+        <span class="setting-val" id="confVal">0.45</span>
+      </label>
+      <p class="setting-desc">Higher = fewer but more accurate detections</p>
+      <input type="range" id="confSlider" class="slider" min="0.2" max="0.85" step="0.05" value="0.45" />
+    </div>
+
+    <!-- Cooldown -->
+    <div class="setting-group">
+      <label class="setting-label" for="cooldownSlider">
+        Announcement Cooldown
+        <span class="setting-val" id="cooldownVal">2.0s</span>
+      </label>
+      <p class="setting-desc">How often the same object is announced</p>
+      <input type="range" id="cooldownSlider" class="slider" min="0.5" max="8.0" step="0.5" value="2.0" />
+    </div>
+
+    <!-- Max objects -->
+    <div class="setting-group">
+      <label class="setting-label" for="maxObjSlider">
+        Max Objects Tracked
+        <span class="setting-val" id="maxObjVal">3</span>
+      </label>
+      <p class="setting-desc">Limit announcements per frame</p>
+      <input type="range" id="maxObjSlider" class="slider" min="1" max="7" step="1" value="3" />
+    </div>
+
+    <hr class="divider" />
+
+    <!-- Voice settings (Web Speech API) -->
+    <div class="setting-group">
+      <label class="setting-label" for="voiceSelect">Voice</label>
+      <select id="voiceSelect" class="select"></select>
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label" for="rateSlider">
+        Speech Rate
+        <span class="setting-val" id="rateVal">0.9</span>
+      </label>
+      <input type="range" id="rateSlider" class="slider" min="0.5" max="2.0" step="0.1" value="0.9" />
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label" for="volSlider">
+        Speech Volume
+        <span class="setting-val" id="volVal">100%</span>
+      </label>
+      <input type="range" id="volSlider" class="slider" min="0" max="1" step="0.05" value="1" />
+    </div>
+
+    <button class="btn btn-full btn-apply" id="applySettings">Apply Settings</button>
+  </div>
+</aside>
+
+<!-- Toast notification -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- SocketIO + App scripts -->
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="/static/js/speech.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
